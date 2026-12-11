@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/">
+  <meta name="color-scheme" content="light dark">
+  <title>Dejo · Home cooking, done right</title>
+  <meta name="description" content="Dejo: Egyptian, Italian, burgers, Levantine and drinks. Order and book your table in seconds.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    /* الوضع واللغة: بنقراهم قبل ما الصفحة ترسم عشان مايحصلش وميض.
+       المحفوظ في المتصفح بيكسب، ولو مفيش: الوضع من إعداد النظام، واللغة إنجليزي. */
+    try {
+      var savedTheme = localStorage.getItem("dejo_theme");
+      var sysDark = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      /* أول زيارة: الوضع الغامق هو الافتراضي. اختيار الزائر المحفوظ بيكسب دايماً. */
+      document.documentElement.setAttribute("data-theme", (savedTheme === "dark" || savedTheme === "light") ? savedTheme : "dark");
+      var savedLang = localStorage.getItem("dejo_lang");
+      var lang = savedLang === "ar" ? "ar" : "en";
+      document.documentElement.setAttribute("lang", lang);
+      document.documentElement.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+  <!-- ===== 1) الشريط العلوي: الاسم، زرار اللغة، زرار الوضع ===== -->
+  <div class="topbar">
+    <div class="wrap topbar-row">
+      <span class="brand lockup" aria-label="Dejo · ديجو">
+        <span class="lockup-lat">Dejo</span><span class="lockup-ar" lang="ar" dir="rtl">ديجو</span>
+      </span>
+      <div class="topbar-actions">
+        <button class="pill-btn" id="lang-toggle" type="button" aria-label="Change language">
+          <span class="ico" aria-hidden="true">⌘</span>
+          <span id="lang-label">العربية</span>
+        </button>
+        <button class="pill-btn" id="theme-toggle" type="button" aria-pressed="false">
+          <span class="ico" id="theme-icon" aria-hidden="true">☾</span>
+          <span id="theme-label">Dark mode</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2) الهيدر: شريط خمري غامق، والنص الكريم هو اللي شايل الشكل ===== -->
+  <header class="hero">
+    <div class="hero-band">
+      <img class="hero-img" src="images/dejo-hero.jpg" alt="" aria-hidden="true" fetchpriority="high" onerror="this.style.display='none'">
+      <span class="hero-scrim" aria-hidden="true"></span>
+      <div class="wrap hero-inner">
+        <span class="hero-kicker" data-i18n="heroKicker">Restaurant</span>
+        <h1 class="lockup lockup-hero">
+          <span class="lockup-lat">Dejo</span><span class="lockup-ar" lang="ar" dir="rtl">ديجو</span>
+        </h1>
+        <span class="hero-rule" aria-hidden="true"></span>
+        <p class="hero-line" data-i18n="heroLine">Home cooking, done right, from our kitchen to your table.</p>
+        <p class="hero-halal" data-i18n="halalIntro">Halal</p>
+        <div class="hero-meta">
+          <span data-i18n="heroMeta1">From Egypt: a journey around the world&#39;s kitchens</span>
+          <span data-i18n="heroMeta2">Open daily, noon to midnight</span>
+        </div>
+        <div class="hero-actions">
+          <a class="btn" href="#menu" data-i18n="heroCta">Order</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== 3) التابات ===== -->
+  <nav class="tabs">
+    <div class="wrap">
+      <div class="tabs-row" id="tabs" role="tablist"></div>
+      <div class="tabs-row subtabs-row hidden" id="subtabs" role="tablist"></div>
+    </div>
+  </nav>
+
+  <!-- ===== 4) المنيو ===== -->
+  <main class="wrap">
+    <section id="menu">
+      <div class="section-head">
+        <h2 id="section-title">Menu</h2>
+        <span id="section-count"></span>
+      </div>
+      <div class="grid" id="menu-grid"></div>
+    </section>
+
+    <!-- ===== 5) طلبك والفورم ===== -->
+    <section id="order" class="order">
+      <div class="order-head">
+        <h2 data-i18n="orderTitle">Your order</h2>
+        <button class="link-btn hidden" id="back-to-menu" type="button" data-i18n="browseAgain">Browse the menu</button>
+      </div>
+      <p class="hint" data-i18n="orderHint">Check your dishes and quantities, then add your details so we can book you a table.</p>
+
+      <div id="order-lines"></div>
+      <div class="total">
+        <span data-i18n="totalLabel">Total</span>
+        <span id="order-total">0 EGP</span>
+      </div>
+
+      <form id="book-form" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="customer_name" data-i18n="fName">Name</label>
+            <input id="customer_name" name="customer_name" type="text" required>
+          </div>
+          <div class="field">
+            <label for="phone" data-i18n="fPhone">Mobile</label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" required>
+          </div>
+          <div class="field">
+            <label for="email" data-i18n="fEmail">Email</label>
+            <input id="email" name="email" type="email" required>
+          </div>
+          <div class="field">
+            <label for="party_size" data-i18n="fParty">Guests</label>
+            <input id="party_size" name="party_size" type="number" min="1" max="20" value="2" required>
+          </div>
+          <div class="field">
+            <label for="date" data-i18n="fDate">Date</label>
+            <input id="date" name="date" type="date" required>
+          </div>
+          <div class="field">
+            <label for="time" data-i18n="fTime">Time</label>
+            <select id="time" name="time" required>
+              <option value="" data-i18n="fTimePick">Choose a time</option>
+              <option value="18:00">6:00 PM</option>
+              <option value="19:00">7:00 PM</option>
+              <option value="20:00">8:00 PM</option>
+              <option value="21:00">9:00 PM</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label class="check">
+              <input id="remind_me" name="remind_me" type="checkbox">
+              <span data-i18n="fRemind">Remind me before my table</span>
+            </label>
+          </div>
+        </div>
+        <p class="err hidden" id="book-error"></p>
+        <p class="submit-row">
+          <button class="btn" id="book-submit" type="submit" data-i18n="fSubmit">Confirm booking</button>
+        </p>
+      </form>
+    </section>
+
+    <!-- ===== 6) كارت الحجز ===== -->
+    <section id="booking-card" class="order booking hidden">
+      <div class="booking-head">
+        <h2 data-i18n="bookedTitle">Booked</h2>
+        <span class="num" id="booking-number"></span>
+      </div>
+      <p class="hint" id="booking-when"></p>
+      <div id="booking-lines"></div>
+      <div class="total">
+        <span data-i18n="totalLabel">Total</span>
+        <span id="booking-total">0 EGP</span>
+      </div>
+      <p class="hint" id="booking-note"></p>
+    </section>
+  </main>
+
+  <!-- ===== 7) بار الطلب ===== -->
+  <div class="bar">
+    <div class="wrap bar-row">
+      <span class="bar-count" id="bar-count"></span>
+      <span class="bar-total" id="bar-total">0 EGP</span>
+      <a class="btn small" href="#order" id="bar-cta" data-i18n="barCta">View order</a>
+      <button class="bar-chat" id="chat-open" type="button" data-i18n="chatOpen">Chat with Dejo</button>
+    </div>
+  </div>
+
+  <!-- ===== 8) الشات ===== -->
+  <div class="chat hidden" id="chat-panel">
+    <div class="chat-head">
+      <strong data-i18n="chatTitle">Dejo assistant</strong>
+      <button id="chat-close" type="button" aria-label="Close chat">&times;</button>
+    </div>
+    <div class="messages" id="messages" aria-live="polite"></div>
+    <div class="chat-chips" id="chat-chips"></div>
+    <form class="composer" id="chat-form">
+      <input id="chat-input" type="text" autocomplete="off" required>
+      <button id="chat-send" type="submit" data-i18n="chatSend">Send</button>
+    </form>
+  </div>
+
+  <!-- ===== 9) الفوتر: نفس الشعار، وسطرين صغيرين ===== -->
+  <footer class="site-foot">
+    <div class="wrap foot-row">
+      <span class="brand lockup" aria-label="Dejo · ديجو">
+        <span class="lockup-lat">Dejo</span><span class="lockup-ar" lang="ar" dir="rtl">ديجو</span>
+      </span>
+      <p class="foot-line" data-i18n="heroMeta2">Open daily, noon to midnight</p>
+    </div>
+  </footer>
+
+  <!-- إعدادات الحجز المباشر: حطي اللينك والمفتاح بتاع Supabase هنا (Project Settings > API).
+       لو فاضيين، الحجز بيتحفظ على الجهاز في وضع العرض التجريبي. -->
+  <script>
+    window.DEJO_CONFIG = { SUPABASE_URL: "", SUPABASE_ANON_KEY: "" };
+  </script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,459 @@
+{
+  "name": "Dejo restaurant",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "restaurant-chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "chat-webhook",
+      "name": "Chat Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        120
+      ],
+      "notes": "Site sends { sessionId, message, lang }"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "sessionId",
+              "value": "={{ $json.body.sessionId }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "lang",
+              "value": "={{ $json.body.lang || 'ar' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "chat-input",
+      "name": "Chat Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -340,
+        120
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'text-embedding-3-small', input: $json.message }) }}",
+        "options": {}
+      },
+      "id": "embed-question",
+      "name": "Embed Question",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -120,
+        120
+      ],
+      "notes": "Connect your OpenAI credential here"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.QDRANT_URL }}/collections/menu_dejo/points/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ vector: $json.data[0].embedding, limit: 6, with_payload: true }) }}",
+        "options": {}
+      },
+      "id": "search-menu-(qdrant)",
+      "name": "Search Menu (Qdrant)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        100,
+        120
+      ],
+      "notes": "Add header api-key: your QDRANT_API_KEY"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', messages: [ { role: 'system', content: 'You are the ordering assistant at Dejo, a halal restaurant. Always reply in the same language as the customer's latest message: Arabic question -> Arabic answer, English question -> English answer. Never answer in English just because the site is in English. Only use the dishes given to you. All dishes are halal and contain no alcohol. Prices are in EGP. Calories are estimates unless stated otherwise.' }, { role: 'user', content: 'Customer question: ' + $('Chat Input').item.json.message + '\\nDishes found: ' + JSON.stringify($json.result ? $json.result.map(r => r.payload) : $json) } ] }) }}",
+        "options": {}
+      },
+      "id": "write-answer-(openai)",
+      "name": "Write Answer (OpenAI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        120
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "tableId": "chat_messages",
+        "dataToSend": "defineBelow",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "session_id",
+              "fieldValue": "={{ $('Chat Input').item.json.sessionId }}"
+            },
+            {
+              "fieldId": "role",
+              "fieldValue": "assistant"
+            },
+            {
+              "fieldId": "content",
+              "fieldValue": "={{ $json.choices[0].message.content }}"
+            }
+          ]
+        }
+      },
+      "id": "log-chat",
+      "name": "Log Chat",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        540,
+        120
+      ],
+      "notes": "Connect your Supabase credential here"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ reply: $('Write Answer (OpenAI)').item.json.choices[0].message.content }) }}",
+        "options": {}
+      },
+      "id": "reply-to-chat",
+      "name": "Reply to Chat",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        120
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-booking",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "booking-webhook",
+      "name": "Booking Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        420
+      ],
+      "notes": "Site sends { name, phone, email, party, date, items, total }"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "tableId": "bookings",
+        "dataToSend": "defineBelow",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "guest_name",
+              "fieldValue": "={{ $json.body.name }}"
+            },
+            {
+              "fieldId": "phone",
+              "fieldValue": "={{ $json.body.phone }}"
+            },
+            {
+              "fieldId": "email",
+              "fieldValue": "={{ $json.body.email }}"
+            },
+            {
+              "fieldId": "party_size",
+              "fieldValue": "={{ $json.body.party }}"
+            },
+            {
+              "fieldId": "booking_date",
+              "fieldValue": "={{ $json.body.date }}"
+            },
+            {
+              "fieldId": "items",
+              "fieldValue": "={{ JSON.stringify($json.body.items) }}"
+            },
+            {
+              "fieldId": "total",
+              "fieldValue": "={{ $json.body.total }}"
+            },
+            {
+              "fieldId": "code",
+              "fieldValue": "=DJ-{{ Math.random().toString(36).slice(2,8).toUpperCase() }}"
+            }
+          ]
+        }
+      },
+      "id": "create-booking",
+      "name": "Create Booking",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        420
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.BOOKING_INBOX }}",
+        "subject": "=حجز جديد · Dejo · {{ $json.body.name }}",
+        "message": "=حجز جديد\\n\\nالاسم: {{ $json.body.name }}\\nالموبايل: {{ $json.body.phone }}\\nعدد الأفراد: {{ $json.body.party }}\\nالتاريخ: {{ $json.body.date }}\\nالإجمالي: {{ $json.body.total }} EGP\\n\\nالطلب:\\n{{ JSON.stringify($json.body.items, null, 2) }}",
+        "options": {}
+      },
+      "id": "email-booking",
+      "name": "Email Booking",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -100,
+        420
+      ],
+      "notes": "Connect your Gmail credential here"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, code: $('Create Booking').item.json.code || '' }) }}",
+        "options": {}
+      },
+      "id": "reply-to-booking",
+      "name": "Reply to Booking",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        120,
+        420
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "daily-summary",
+      "name": "Daily Summary",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -560,
+        720
+      ],
+      "notes": "Every day, 9am"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "bookings",
+        "returnAll": true,
+        "filters": {
+          "filterType": "none"
+        },
+        "options": {}
+      },
+      "id": "get-bookings",
+      "name": "Get Bookings",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        720
+      ],
+      "notes": ""
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.BOOKING_INBOX }}",
+        "subject": "=حجوزات اليوم · Dejo",
+        "message": "={{ $json.map(b => `${b.code} · ${b.guest_name} · ${b.party_size} · ${b.booking_date} · ${b.total} EGP`).join('\\n') }}",
+        "options": {}
+      },
+      "id": "email-daily-summary",
+      "name": "Email Daily Summary",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -100,
+        720
+      ],
+      "notes": ""
+    }
+  ],
+  "connections": {
+    "Chat Webhook": {
+      "main": [
+        [
+          {
+            "node": "Chat Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Input": {
+      "main": [
+        [
+          {
+            "node": "Embed Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embed Question": {
+      "main": [
+        [
+          {
+            "node": "Search Menu (Qdrant)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Menu (Qdrant)": {
+      "main": [
+        [
+          {
+            "node": "Write Answer (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Answer (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Log Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Chat": {
+      "main": [
+        [
+          {
+            "node": "Reply to Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Webhook": {
+      "main": [
+        [
+          {
+            "node": "Create Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Booking": {
+      "main": [
+        [
+          {
+            "node": "Email Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Booking": {
+      "main": [
+        [
+          {
+            "node": "Reply to Booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Summary": {
+      "main": [
+        [
+          {
+            "node": "Get Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Bookings": {
+      "main": [
+        [
+          {
+            "node": "Email Daily Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "versionId": "1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

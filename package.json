@@ -1,0 +1,15 @@
+{
+  "name": "dejo-restaurant",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Dejo (ديجو) restaurant site: menu, cart, booking, chat widget. Static frontend + n8n backend.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}
